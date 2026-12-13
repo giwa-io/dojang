@@ -186,6 +186,19 @@ contract DojangScroll is UUPSUpgradeable, AccessControlUpgradeable, IDojangScrol
     {
         Attestation memory attestation = _getBalanceAttestation(recipient, coinType, snapshotAt, attesterId);
         attestation.verify();
+
+        if (attestation.refUID == bytes32(0)) revert NotVerifiedBalance(recipient, coinType, snapshotAt);
+
+        Attestation memory rootAttestation = _EAS.getAttestation(attestation.refUID);
+        bytes32 rootSchemaUid = _schemaBook.getSchemaUid(DojangSchemaIds.BALANCE_ROOT_DOJANG);
+        // Root attestations always use address(0) as recipient
+        rootAttestation.verify(address(0), rootSchemaUid);
+
+        address attesterAddress = _dojangAttesterBook.getAttester(attesterId);
+        if (rootAttestation.attester != attesterAddress) {
+            revert MismatchRootAttester(rootAttestation.attester, attesterAddress);
+        }
+
         return attestation.uid;
     }
 

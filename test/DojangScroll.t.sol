@@ -647,8 +647,73 @@ contract DojangScroll_Test is DojangScroll_Base {
         );
     }
 
+    function test_getVerifiedBalanceAttestationUid_revert_when_refUidZero() public {
+        balanceAttestation.refUID = bytes32(0);
+        mockGetBalanceAttestation(balanceAttestation);
+
+        vm.expectRevert(
+            abi.encodeWithSelector(IDojangScroll.NotVerifiedBalance.selector, ADDRESS, SOLANA_COIN_TYPE, SNAPSHOT_AT)
+        );
+        dojangScroll.getVerifiedBalanceAttestationUid(
+            ADDRESS, SOLANA_COIN_TYPE, SNAPSHOT_AT, DojangAttesterIds.UPBIT_KOREA
+        );
+    }
+
+    function expectBalanceUidRootRevert(bytes memory expectedError) internal {
+        mockGetBalanceAttestation(balanceAttestation);
+        mockRootAttestationByRefUID(balanceRootAttestation);
+
+        vm.expectRevert(expectedError);
+        dojangScroll.getVerifiedBalanceAttestationUid(
+            ADDRESS, SOLANA_COIN_TYPE, SNAPSHOT_AT, DojangAttesterIds.UPBIT_KOREA
+        );
+    }
+
+    function test_getVerifiedBalanceAttestationUid_revert_when_rootExpired() public {
+        balanceRootAttestation.expirationTime = uint64(block.timestamp);
+        expectBalanceUidRootRevert(
+            abi.encodeWithSelector(
+                AttestationVerifier.ExpiredAttestation.selector, BALANCE_ROOT_ATTESTATION_UID, block.timestamp
+            )
+        );
+    }
+
+    function test_getVerifiedBalanceAttestationUid_revert_when_rootRevoked() public {
+        balanceRootAttestation.revocationTime = uint64(block.timestamp);
+        expectBalanceUidRootRevert(
+            abi.encodeWithSelector(
+                AttestationVerifier.RevokedAttestation.selector, BALANCE_ROOT_ATTESTATION_UID, block.timestamp
+            )
+        );
+    }
+
+    function test_getVerifiedBalanceAttestationUid_revert_when_rootRecipientMismatch() public {
+        balanceRootAttestation.recipient = ADDRESS;
+        expectBalanceUidRootRevert(
+            abi.encodeWithSelector(AttestationVerifier.MisMatchRecipient.selector, ADDRESS, address(0))
+        );
+    }
+
+    function test_getVerifiedBalanceAttestationUid_revert_when_rootSchemaMismatch() public {
+        balanceRootAttestation.schema = BALANCE_DOJANG_SCHEMA_UID;
+        expectBalanceUidRootRevert(
+            abi.encodeWithSelector(
+                AttestationVerifier.MisMatchSchema.selector, BALANCE_DOJANG_SCHEMA_UID, BALANCE_ROOT_DOJANG_SCHEMA_UID
+            )
+        );
+    }
+
+    function test_getVerifiedBalanceAttestationUid_revert_when_rootAttesterMismatch() public {
+        address otherAttester = makeAddr("otherAttester");
+        balanceRootAttestation.attester = otherAttester;
+        expectBalanceUidRootRevert(
+            abi.encodeWithSelector(IDojangScroll.MismatchRootAttester.selector, otherAttester, attester)
+        );
+    }
+
     function test_getVerifiedBalanceAttestationUid_succeeds() public {
         mockGetBalanceAttestation(balanceAttestation);
+        mockRootAttestationByRefUID(balanceRootAttestation);
 
         bytes32 attestationUid = dojangScroll.getVerifiedBalanceAttestationUid(
             ADDRESS, SOLANA_COIN_TYPE, SNAPSHOT_AT, DojangAttesterIds.UPBIT_KOREA
