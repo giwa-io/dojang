@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ABI_TARGETS, PREDEPLOYS, DEPLOYMENT_FILES } from './constants.mjs';
+import { readAbi } from './read-abi.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..', '..', '..');
@@ -11,11 +12,9 @@ const SRC = join(__dirname, '..', 'src');
 
 const abiExports = [];
 
-for (const { source, name } of ABI_TARGETS) {
-  const artifactPath = join(ROOT, 'out', source);
-  const artifact = JSON.parse(readFileSync(artifactPath, 'utf-8'));
-  const abi = JSON.stringify(artifact.abi, null, 2);
-  abiExports.push(`export const ${name} = ${abi} as const;`);
+for (const target of ABI_TARGETS) {
+  const abi = JSON.stringify(readAbi(target, join(ROOT, 'out')), null, 2);
+  abiExports.push(`export const ${target.name} = ${abi} as const;`);
 }
 
 const abiContent = [

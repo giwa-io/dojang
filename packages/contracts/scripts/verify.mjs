@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ABI_TARGETS, PREDEPLOYS, DEPLOYMENT_FILES } from './constants.mjs';
+import { readAbi } from './read-abi.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..', '..', '..');
@@ -22,10 +23,9 @@ function assert(condition, message) {
 
 const abiFileContent = readFileSync(join(SRC, 'abi.ts'), 'utf-8');
 
-for (const { source, name } of ABI_TARGETS) {
-  const artifactPath = join(ROOT, 'out', source);
-  const artifact = JSON.parse(readFileSync(artifactPath, 'utf-8'));
-  const expectedAbi = JSON.stringify(artifact.abi, null, 2);
+for (const target of ABI_TARGETS) {
+  const { source, name } = target;
+  const expectedAbi = JSON.stringify(readAbi(target, join(ROOT, 'out')), null, 2);
 
   // Extract the ABI from the generated file by matching the pattern
   const pattern = new RegExp(
@@ -39,7 +39,7 @@ for (const { source, name } of ABI_TARGETS) {
     const generatedAbi = match[1].trim();
     assert(
       generatedAbi === expectedAbi,
-      `${name} matches forge artifact (${source})`
+      `${name} matches forge artifacts (${[source, ...(target.errorSources ?? [])].join(', ')})`
     );
   }
 }

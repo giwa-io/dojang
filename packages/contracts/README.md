@@ -37,6 +37,13 @@ const verified = await client.readContract({
 | `schemaBookAbi` | `SchemaBook` | Schema UID resolution |
 | `dojangAttesterBookAbi` | `DojangAttesterBook` | Attester address resolution |
 
+`dojangScrollAbi` also includes the `AttestationVerifier` errors raised by its
+query functions: `ZeroUid`, `ExpiredAttestation`, `RevokedAttestation`,
+`MisMatchRecipient`, and `MisMatchSchema`. Consumers can decode these reverts
+with viem's `decodeErrorResult` or inspect the decoded error from `readContract`.
+The exported functions remain those of `IDojangScroll`; implementation-only
+administration and upgrade functions are excluded.
+
 ## Addresses
 
 Chain-specific contract addresses are exported via `addresses`:
@@ -55,5 +62,5 @@ addresses[91342].SchemaRegistry   // '0x4200000000000000000000000000000000000020
 # Requires forge build artifacts in out/
 pnpm generate   # Extract ABIs and addresses → src/abi.ts, src/addresses.ts
 pnpm build      # generate + tsup (ESM/CJS/dts)
-pnpm test       # Verify ABI correctness + type-level checks
+pnpm test       # Verify ABI correctness, type-level checks, and ESM/CJS error decoding
 ```
